@@ -13,6 +13,7 @@ from ..models.action_history import (
     ActivateBankAccountAction,
     AddIncomeMovementAction,
     AddInstallmentPlanAction,
+    AddInsuranceAction,
     AddOneTimeEventAction,
     AddOutcomeMovementAction,
     AddSavingAction,
@@ -21,12 +22,14 @@ from ..models.action_history import (
     DeactivateBankAccountAction,
     AddMortgageAction,
     DeleteInstallmentPlanAction,
+    DeleteInsuranceAction,
     DeleteMortgageAction,
     DeleteMovementAction,
     DeleteOneTimeEventAction,
     DeleteSavingAction,
     DeleteSavingsAccountAction,
     EditInstallmentPlanAction,
+    EditInsuranceAction,
     EditMortgageAction,
     EditOneTimeEventAction,
     EditSavingAction,
@@ -75,6 +78,9 @@ ACTION_CLASSES: Dict[str, type[Action]] = {
     "add_mortgage": AddMortgageAction,
     "edit_mortgage": EditMortgageAction,
     "delete_mortgage": DeleteMortgageAction,
+    "add_insurance": AddInsuranceAction,
+    "edit_insurance": EditInsuranceAction,
+    "delete_insurance": DeleteInsuranceAction,
 }
 
 

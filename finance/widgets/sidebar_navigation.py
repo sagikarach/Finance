@@ -38,6 +38,7 @@ class SidebarNavigation:
         self._installments_container: Optional[QWidget] = None
         self._mortgage_btn: Optional[QPushButton] = None
         self._mortgage_container: Optional[QWidget] = None
+        self._insurances_btn: Optional[QPushButton] = None
         self._yearly_summary_btn: Optional[QPushButton] = None
         self._yearly_summary_container: Optional[QWidget] = None
 
@@ -49,6 +50,7 @@ class SidebarNavigation:
         self._setup_one_time_events_button()
         self._setup_installments_button()
         self._setup_mortgage_button()
+        self._setup_insurances_button()
 
     def _setup_dashboard_button(self) -> None:
         button_container = QWidget(self._parent)
@@ -282,6 +284,29 @@ class SidebarNavigation:
 
         self._mortgage_container = button_container
         self._layout.addWidget(button_container)
+
+    def _setup_insurances_button(self) -> None:
+        is_active = self._current_route == "insurances"
+        self._insurances_btn = QPushButton("ביטוחים", self._parent)
+        self._insurances_btn.setObjectName("SidebarNavButton")
+        self._insurances_btn.setCheckable(True)
+        self._insurances_btn.setChecked(is_active)
+        self._insurances_btn.setEnabled(not is_active)
+        try:
+            self._insurances_btn.setSizePolicy(
+                QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+            )
+        except QT_ERRORS:
+            pass
+
+        if self._navigate is not None:
+            self._insurances_btn.clicked.connect(lambda: self._navigate("insurances"))
+
+        self._insurances_btn.setMinimumHeight(40)
+        self._layout.addWidget(self._insurances_btn)
+
+    def get_insurances_button(self) -> Optional[QPushButton]:
+        return self._insurances_btn
 
     def get_dashboard_button(self) -> Optional[QPushButton]:
         return self._dashboard_btn

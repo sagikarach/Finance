@@ -18,6 +18,7 @@ from ..pages.installments_page import InstallmentsPage
 from ..pages.mortgage_page import MortgagePage
 from ..pages.assets_page import AssetsPage
 from ..pages.asset_detail_page import AssetDetailPage
+from ..pages.insurances_page import InsurancesPage
 from ..pages.yearly_summary_page import YearlySummaryPage
 from ..pages.yearly_category_trends_page import YearlyCategoryTrendsPage
 from ..pages.yearly_overview_page import YearlyOverviewPage
@@ -261,6 +262,14 @@ class MainWindow(QMainWindow):
             ),
         )
         self.router.register(
+            "insurances",
+            lambda: InsurancesPage(
+                app_context=self._app_context,
+                parent=self._stack,
+                navigate=self.router.navigate,
+            ),
+        )
+        self.router.register(
             "yearly_overview",
             lambda: YearlyOverviewPage(
                 app_context=self._app_context,
@@ -300,6 +309,12 @@ class MainWindow(QMainWindow):
             lambda: self.router.navigate("installments")
         )
         nav_menu.addAction(action_installments)
+
+        action_insurances = QAction("ביטוחים", self)
+        action_insurances.triggered.connect(
+            lambda: self.router.navigate("insurances")
+        )
+        nav_menu.addAction(action_insurances)
 
         help_menu = menu_bar.addMenu("Help")
         action_update = QAction("Check for Updates (macOS)", self)

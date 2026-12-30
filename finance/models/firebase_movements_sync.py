@@ -29,6 +29,10 @@ from ..models.firebase_sync_workspace_cache import (
     pull_user_profile_to_local_cache,
     pull_ml_seed_best_effort,
 )
+from ..models.firebase_sync_insurances import (
+    pull_insurances_to_local_cache,
+    push_pending_insurances,
+)
 from ..models.firebase_sync_accounts_meta import pull_accounts_meta_to_local_cache
 from ..models.firebase_sync_action_history import pull_action_history_to_local_cache
 from ..models.firebase_sync_balance_apply import (
@@ -191,6 +195,7 @@ class FirebaseMovementsSyncService:
             if state is not None
             else None,
         )
+        pull_insurances_to_local_cache(fs=fs, workspace_id=wid, id_token=id_token)
         pull_notifications_to_local_cache(fs=fs, workspace_id=wid, id_token=id_token)
         pull_notifications_meta_to_local_cache(
             fs=fs, workspace_id=wid, id_token=id_token
@@ -506,6 +511,9 @@ class FirebaseMovementsSyncService:
                 state.pending_upsert_mortgage_ids = [
                     mid for mid in pending_up_mg if mid not in pushed_up_mg
                 ]
+
+            with swallow(msg="_push_all_local"):
+                pushed += push_pending_insurances(writer=writer, key=wid)
 
             prov = JsonFileNotificationsProvider()
             with swallow(msg="_push_all_local"):

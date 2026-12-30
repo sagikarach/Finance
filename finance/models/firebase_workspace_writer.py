@@ -11,6 +11,7 @@ from ..models.bank_movement import BankMovement
 from ..models.one_time_event import OneTimeEvent
 from ..models.installment_plan import InstallmentPlan
 from ..models.mortgage import Mortgage
+from ..models.insurance import Insurance
 from ..models.notifications import Notification
 from ..models.accounts import (
     MoneyAccount,
@@ -371,6 +372,29 @@ class FirebaseWorkspaceWriter:
             document_path=f"workspaces/{wid}/mortgages/{mortgage_id}",
             id_token=s.id_token,
             fields={"id": mortgage_id, "deleted": True},
+        )
+
+    def upsert_insurance(self, insurance: Insurance) -> None:
+        from ..data.insurance_provider import serialize_insurance
+
+        self._patch_insurance(
+            insurance.id, {**serialize_insurance(insurance), "deleted": False}
+        )
+
+    def delete_insurance(self, *, insurance_id: str) -> None:
+        self._patch_insurance(insurance_id, {"id": insurance_id, "deleted": True})
+
+    def _patch_insurance(self, insurance_id: str, fields: Dict[str, Any]) -> None:
+        s = self._load_session_refresh_if_needed()
+        wid = self._ensure_workspace(s)
+        self._fs(s.project_id).patch_document_fields(
+            document_path=f"workspaces/{wid}/insurances/{insurance_id}",
+            id_token=s.id_token,
+            fields={
+                **fields,
+                "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "updated_at_ms": int(time.time() * 1000),
+            },
         )
 
     def upsert_accounts_snapshot(self, accounts: List[MoneyAccount]) -> None:
