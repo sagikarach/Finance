@@ -131,6 +131,14 @@ class SidebarController:
             installments_btn.setEnabled(not is_installments)
             installments_btn.blockSignals(False)
 
+        insurances_btn = self._navigation.get_insurances_button()
+        if insurances_btn:
+            is_insurances = route == "insurances"
+            insurances_btn.blockSignals(True)
+            insurances_btn.setChecked(is_insurances)
+            insurances_btn.setEnabled(not is_insurances)
+            insurances_btn.blockSignals(False)
+
         # When the assets section is present the נכסים nav button has been
         # replaced (and its C++ object deleted), so it must not be touched —
         # the section's own set_active() handles the highlight instead.
@@ -258,6 +266,13 @@ class SidebarController:
             installments_btn.setChecked(False)
             installments_btn.setEnabled(True)
             installments_btn.blockSignals(False)
+
+        insurances_btn = self._navigation.get_insurances_button()
+        if insurances_btn:
+            insurances_btn.blockSignals(True)
+            insurances_btn.setChecked(False)
+            insurances_btn.setEnabled(True)
+            insurances_btn.blockSignals(False)
 
         # See update_route(): skip the נכסים button when it was replaced by the
         # assets section (its C++ object has been deleted).

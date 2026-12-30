@@ -67,3 +67,36 @@ def test_one_time_expenses_chart_cumulates_and_paints(app):
     # gap-filled cumulative: [-100, -100, -150]
     assert chart._all_values[-1] == -150.0
     chart.grab()
+
+
+def test_insurances_page_links_and_unlinks_expenses(app, tmp_path, monkeypatch):
+    monkeypatch.setenv("FINANCE_DATA_DIR", str(tmp_path))
+    from finance.data.bank_movement_provider import JsonFileBankMovementProvider
+    from finance.models.insurance import Insurance
+    from finance.models.insurance_service import InsuranceService
+    from finance.pages import insurances_page as ip
+    from finance.qt import QDialog, Qt
+
+    JsonFileBankMovementProvider().save_movements([_mv(-150, "2026-01-05"), _mv(-90, "2026-02-05")])
+    svc = InsuranceService()
+    svc.upsert_insurance(Insurance(id="a", name="א"))
+    svc.upsert_insurance(Insurance(id="b", name="ב"))
+
+    class TickNewest(ip.LinkExpensesDialog):
+        def exec(self):
+            self._table.item(0, 0).setCheckState(Qt.CheckState.Checked)
+            return QDialog.DialogCode.Accepted
+
+    monkeypatch.setattr(ip, "LinkExpensesDialog", TickNewest)
+    page = ip.InsurancesPage()
+    # selecting a row drives the expenses panel (selectRow() is a no-op in RTL)
+    assert page._selected_id == "a" and page._table.currentRow() == 0
+    page._table.setCurrentCell(1, 0)
+    assert page._selected_id == "b"
+
+    page._on_link()
+    assert [m.amount for m in page._assigned["b"]] == [-90.0]
+    page.grab()
+    page._expenses_table.setCurrentCell(0, 0)
+    page._on_unlink()
+    assert page._assigned["b"] == []

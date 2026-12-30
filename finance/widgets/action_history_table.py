@@ -27,6 +27,9 @@ from ..models.action_history import (
     AddIncomeMovementAction,
     AddOutcomeMovementAction,
     AddInstallmentPlanAction,
+    AddInsuranceAction,
+    EditInsuranceAction,
+    DeleteInsuranceAction,
     EditInstallmentPlanAction,
     DeleteInstallmentPlanAction,
     AddOneTimeEventAction,
@@ -126,6 +129,14 @@ def _action_body(
             if details:
                 return details
             return "תנועה חדשה"
+
+        if isinstance(
+            a, (AddInsuranceAction, EditInsuranceAction, DeleteInsuranceAction)
+        ):
+            name = str(a.insurance_name or "").strip()
+            if isinstance(a, EditInsuranceAction) and a.old_name:
+                return f"{a.old_name} → {name}"
+            return name or "ביטוח"
 
         if isinstance(a, AddInstallmentPlanAction):
             name = str(getattr(a, "plan_name", "") or "").strip()

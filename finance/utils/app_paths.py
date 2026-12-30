@@ -219,6 +219,7 @@ _LOGGED_OUT_LEGACY_FILES = (
     "one_time_events.json",
     "installment_plans.json",
     "mortgages.json",
+    "insurances.json",
 )
 
 
@@ -275,6 +276,18 @@ def _migrate_legacy_into_account(
     marker.write_text("1", encoding="utf-8")
 
 
+def _mark_imported_insurances(path: Path, workspace_id: str) -> None:
+    """Sync uploads only policies flagged as changed, so flag imported ones."""
+    from ..data.insurance_provider import JsonFileInsuranceProvider
+    from ..models.firebase_sync_insurances import UPSERT, mark_pending
+
+    mark_pending(
+        key=workspace_id,
+        insurance_ids=[p.id for p in JsonFileInsuranceProvider(path).list_insurances()],
+        change=UPSERT,
+    )
+
+
 def import_logged_out_data(*, workspace_id: str) -> int:
     """Hand data that was entered on this computer *without* an account to the
     account that is now logged in, as its data for ``workspace_id``. Used right
@@ -313,6 +326,8 @@ def import_logged_out_data(*, workspace_id: str) -> int:
                 if src.is_file() and src.stat().st_size > 2:  # skip "[]"
                     shutil.copy2(src, target)
                     imported += 1
+                    if name == "insurances.json":
+                        _mark_imported_insurances(target, wid)
                     break
             except OSError:
                 continue

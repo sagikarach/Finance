@@ -38,6 +38,9 @@ ACTION_TITLES: dict[str, str] = {
     "add_mortgage": "הוספת נכס",
     "edit_mortgage": "עריכת נכס",
     "delete_mortgage": "מחיקת נכס",
+    "add_insurance": "הוספת ביטוח",
+    "edit_insurance": "עריכת ביטוח",
+    "delete_insurance": "מחיקת ביטוח",
 }
 
 
@@ -258,6 +261,26 @@ class EditMortgageAction(Action):
 class DeleteMortgageAction(Action):
     mortgage_id: str = field(default="")
     mortgage_name: str = field(default="")
+
+
+@dataclass(frozen=True)
+class AddInsuranceAction(Action):
+    insurance_id: str = field(default="")
+    insurance_name: str = field(default="")
+    premium: float = field(default=0.0)
+
+
+@dataclass(frozen=True)
+class EditInsuranceAction(Action):
+    insurance_id: str = field(default="")
+    insurance_name: str = field(default="")
+    old_name: Optional[str] = field(default=None)
+
+
+@dataclass(frozen=True)
+class DeleteInsuranceAction(Action):
+    insurance_id: str = field(default="")
+    insurance_name: str = field(default="")
 
 
 @dataclass(frozen=True)
