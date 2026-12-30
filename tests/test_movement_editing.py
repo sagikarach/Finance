@@ -14,7 +14,7 @@ from finance.models.bank_movement import BankMovement, MovementType  # noqa: E40
 from finance.models.bank_movement_service import BankMovementService  # noqa: E402
 from finance.qt import QApplication, QPushButton, Qt  # noqa: E402
 from finance.ui.account_movements_dialog import AccountMovementsDialog  # noqa: E402
-from finance.ui.bank_movement_dialog import BankMovementDialog  # noqa: E402
+from finance.ui.bank_movement_dialog import BankMovementDialog, MovementKindOptions  # noqa: E402
 from finance.ui.month_movements_dialog import MonthMovementsDialog  # noqa: E402
 from finance.ui.sibus_expenses_dialog import SibusExpensesDialog  # noqa: E402
 from finance.utils.formatting import format_date  # noqa: E402
@@ -169,7 +169,8 @@ def test_changing_month_keeps_edits(service):
 
 def test_new_movements_default_to_monthly(app):
     def default(is_income):
-        return BankMovementDialog([], CATEGORIES, is_income)._type_combo.currentData()
+        options = MovementKindOptions(CATEGORIES)
+        return BankMovementDialog([], lambda _i: options, is_income)._type_combo.currentData()
 
     assert default(False) == MovementType.MONTHLY
     assert default(True) == MovementType.MONTHLY

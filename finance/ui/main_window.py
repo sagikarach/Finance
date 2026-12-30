@@ -62,6 +62,10 @@ class MainWindow(QMainWindow):
 
         self.router = Router(self._stack)
         self._register_pages()
+        self._new_movement_action = QAction("תנועה חדשה", self)
+        self._new_movement_action.setShortcut("Ctrl+N")  # Cmd+N on a Mac
+        self._new_movement_action.triggered.connect(lambda _c=False: self._add_movement())
+        self.addAction(self._new_movement_action)  # works without a menu too
         if not sys.platform.startswith("win"):
             self._build_menu()
         else:
@@ -307,8 +311,15 @@ class MainWindow(QMainWindow):
         self.router.leave_current()
         super().closeEvent(event)
 
+    def _add_movement(self) -> None:
+        add = getattr(self._stack.currentWidget(), "_on_add_movement", None)
+        if add is not None:
+            add()
+
     def _build_menu(self) -> None:
         menu_bar = self.menuBar()
+
+        menu_bar.addMenu("תנועות").addAction(self._new_movement_action)
 
         nav_menu = menu_bar.addMenu("ניווט")
         for route, title in (

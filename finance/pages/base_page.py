@@ -32,9 +32,10 @@ from ..data.bank_movement_provider import JsonFileBankMovementProvider
 from ..models.accounts import BankAccount, BudgetAccount, MoneyAccount
 from ..data.action_history_provider import JsonFileActionHistoryProvider
 from ..models.accounts_service import AccountsService
+from ..models.bank_movement import BankMovement
 from ..models.bank_movement_service import BankMovementService, OverBudgetError
 from ..models.movement_classifier import SimilarityBasedClassifier
-from ..ui.bank_movement_dialog import BankMovementDialog
+from ..ui.bank_movement_dialog import BankMovementDialog, MovementKindOptions
 from ..ui.notifications_dialog import NotificationsDialog
 from ..styles.theme import load_default_stylesheet, load_dark_stylesheet
 from ..models.notifications_service import NotificationsService
@@ -186,8 +187,7 @@ class BasePage(QWidget):
 
         self._bank_actions = BankMovementActions(
             parent=sidebar_container,
-            on_add_income=self._on_add_income,
-            on_add_outcome=self._on_add_outcome,
+            on_add=self._on_add_movement,
         )
         sidebar_layout.addWidget(self._bank_actions, 0)
 
@@ -753,13 +753,10 @@ class BasePage(QWidget):
                     self._clear_layout_recursive(sub_layout)
                     sub_layout.deleteLater()
 
-    def _on_add_income(self) -> None:
-        self._open_bank_movement_dialog(is_income=True)
+    def _on_add_movement(self) -> None:
+        self._open_bank_movement_dialog()
 
-    def _on_add_outcome(self) -> None:
-        self._open_bank_movement_dialog(is_income=False)
-
-    def _open_bank_movement_dialog(self, is_income: bool) -> None:
+    def _open_bank_movement_dialog(self) -> None:
         try:
             if self._accounts_service is not None:
                 self._accounts = list(self._accounts_service.load_accounts() or [])
@@ -776,6 +773,17 @@ class BasePage(QWidget):
         except QT_ERRORS:
             bank_accounts = []
 
+        dialog = BankMovementDialog(bank_accounts, self._movement_kind_options, parent=None)
+        result = dialog.exec()
+        if not result:
+            return
+        movement = dialog.get_movement()
+        if movement is None:
+            return
+        self._store_new_movement(movement)
+
+    def _movement_kind_options(self, is_income: bool) -> MovementKindOptions:
+        """What the new-movement window offers for an income or an expense."""
         categories: list[str] = []
         provider = self._bank_movement_provider
         try:
@@ -830,21 +838,10 @@ class BasePage(QWidget):
             except QT_ERRORS:
                 suggest = None
 
-        dialog = BankMovementDialog(
-            bank_accounts,
-            categories,
-            is_income,
-            parent=None,
-            on_category_added=on_category_added,
-            suggest_category=suggest,
-        )
-        result = dialog.exec()
-        if not result:
-            return
-        movement = dialog.get_movement()
-        if movement is None:
-            return
+        return MovementKindOptions(list(categories), on_category_added, suggest)
 
+    def _store_new_movement(self, movement: BankMovement) -> None:
+        is_income = float(movement.amount) > 0
         service = self._bank_movement_service
         if service is not None:
             try:
@@ -993,11 +990,7 @@ class BasePage(QWidget):
 
         if isinstance(self._content_col, QVBoxLayout):
             layout = self._content_col
-            while layout.count():
-                item = layout.takeAt(0)
-                widget = item.widget()
-                if widget is not None:
-                    widget.deleteLater()
+            self._clear_content_layout(layout)
             self._build_content(layout)
 
     def _build_theme_toggle_button(self) -> QToolButton:

@@ -8,6 +8,8 @@ from ..qt import (
     QVBoxLayout,
     QLabel,
     Qt,
+    QPainter,
+    QPainterPath,
     QPixmap,
     QToolButton,
     QHBoxLayout,
@@ -29,6 +31,35 @@ from ..ui.firebase_account_dialogs import (
 )
 from .collapsible_section import CollapsibleButtonList
 from ..utils.safe import QT_ERRORS
+
+
+# The picture is shown small, but kept on disk larger: it is saved again every
+# time it is loaded, so storing the shown size would shrink it for good.
+_AVATAR_PX = 40
+_STORED_AVATAR_PX = 72
+
+
+def _round(picture: QPixmap, size: int) -> QPixmap:
+    """The middle of ``picture`` as a circle, sharp on Retina screens."""
+    side = min(picture.width(), picture.height())
+    square = picture.copy(
+        (picture.width() - side) // 2, (picture.height() - side) // 2, side, side
+    )
+    px = size * 2
+    square = square.scaled(
+        px, px, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation
+    )
+    out = QPixmap(px, px)
+    out.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(out)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+    circle = QPainterPath()
+    circle.addEllipse(0, 0, px, px)
+    painter.setClipPath(circle)
+    painter.drawPixmap(0, 0, square)
+    painter.end()
+    out.setDevicePixelRatio(2.0)
+    return out
 
 
 class SidebarAvatar:
@@ -58,6 +89,7 @@ class SidebarAvatar:
         display_name = self._current_display_name() or self._user.full_name
         initial = (display_name or " ")[0]
         self._avatar_label.setText(initial)
+        self._avatar_label.setFixedSize(_AVATAR_PX, _AVATAR_PX)
         try:
             self._avatar_label.setAlignment(
                 Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter
@@ -102,9 +134,9 @@ class SidebarAvatar:
         name_row_l.addStretch(1)
         name_row_l.addWidget(self._firebase_menu_btn, 0)
         name_row_l.addWidget(self._name_label, 0)
+        name_row_l.addWidget(self._avatar_label, 0)
         name_row_l.addStretch(1)
 
-        self._layout.addWidget(self._avatar_label, 0, Qt.AlignmentFlag.AlignHCenter)
         self._layout.addWidget(self._name_row, 0, Qt.AlignmentFlag.AlignHCenter)
 
         # In-sidebar expandable list of Firebase accounts (header hidden)
@@ -119,7 +151,7 @@ class SidebarAvatar:
         self._layout.addWidget(self._firebase_accounts_list)
         self._reload_firebase_accounts_list()
 
-        self._layout.addSpacing(24)
+        self._layout.addSpacing(10)
 
         self._avatar_label.mousePressEvent = self._on_avatar_clicked
         if self._firebase_menu_btn is not None:
@@ -366,7 +398,7 @@ class SidebarAvatar:
         if pix.isNull():
             return False
 
-        size = max(self._avatar_label.width(), self._avatar_label.height(), 72)
+        size = _STORED_AVATAR_PX
         pix = pix.scaled(
             size,
             size,
@@ -390,23 +422,9 @@ class SidebarAvatar:
         except QT_ERRORS:
             target_path = src_path
 
-        url = Path(str(target_path)).as_posix()
-        radius = size // 2
-        self._avatar_label.setFixedSize(size, size)
-        self._avatar_label.setPixmap(QPixmap())
-        self._avatar_label.setStyleSheet(
-            f"""
-            QLabel {{
-                width: {size}px;
-                height: {size}px;
-                border-radius: {radius}px;
-                background-color: transparent;
-                background-image: url('{url}');
-                background-position: center;
-                background-repeat: no-repeat;
-            }}
-            """
-        )
+        self._avatar_label.setText("")
+        self._avatar_label.setStyleSheet("QLabel { border: none; background: transparent; }")
+        self._avatar_label.setPixmap(_round(pix, _AVATAR_PX))
         return True
 
     def refresh(self) -> None:

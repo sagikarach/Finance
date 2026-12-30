@@ -138,7 +138,7 @@ class MovementsPage(BasePage):
         self._no_data = EmptyState(
             "עדיין אין תנועות. אפשר להתחיל מהוספת ההוצאה הראשונה.",
             "הוספת הוצאה",
-            self._on_add_outcome,
+            self._on_add_movement,
             host,
         )
         for widget in (panel, self._no_match, self._no_data):
@@ -324,9 +324,9 @@ class MovementsPage(BasePage):
         self._finish_edits()  # so that the sync carries them
         super()._on_sync_clicked()
 
-    def _open_bank_movement_dialog(self, is_income: bool) -> None:
+    def _open_bank_movement_dialog(self) -> None:
         self._finish_edits()  # adding rebuilds the page
-        super()._open_bank_movement_dialog(is_income)
+        super()._open_bank_movement_dialog()
 
     def _on_theme_changed(self, is_dark: bool) -> None:
         super()._on_theme_changed(is_dark)

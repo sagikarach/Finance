@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Optional, Callable
 
-from ..qt import QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QSizePolicy, Qt
+from ..qt import QLabel, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QSizePolicy, Qt
 from ..utils.safe import QT_ERRORS
 
 
@@ -44,15 +44,25 @@ class SidebarNavigation:
         self._yearly_summary_container: Optional[QWidget] = None
 
         self._setup_dashboard_button()
+        self._add_group_title("יומיום")
         self._movements_btn = self._add_plain_button("תנועות", "movements")
         self._setup_bank_button()
         self._setup_savings_button()
+        self._add_group_title("סיכומים")
         self._setup_monthly_data_button()
         self._setup_yearly_summary_button()
+        self._add_group_title("תכנון")
         self._setup_one_time_events_button()
         self._setup_installments_button()
         self._setup_mortgage_button()
         self._insurances_btn = self._add_plain_button("ביטוחים", "insurances")
+
+    def _add_group_title(self, title: str) -> None:
+        label = QLabel(title, self._parent)
+        label.setObjectName("SidebarGroupTitle")
+        label.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignBottom)
+        label.setFixedHeight(34)
+        self._layout.addWidget(label)
 
     def _setup_dashboard_button(self) -> None:
         button_container = QWidget(self._parent)
@@ -73,7 +83,7 @@ class SidebarNavigation:
         if self._navigate is not None:
             self._dashboard_btn.clicked.connect(lambda: self._navigate("home"))
 
-        self._dashboard_btn.setMinimumHeight(40)
+        self._dashboard_btn.setMinimumHeight(34)
         button_container_layout.addWidget(self._dashboard_btn)
 
         self._button_container = button_container
@@ -101,7 +111,7 @@ class SidebarNavigation:
         if self._navigate is not None:
             self._bank_btn.clicked.connect(lambda: self._navigate("bank_accounts"))
 
-        self._bank_btn.setMinimumHeight(40)
+        self._bank_btn.setMinimumHeight(34)
         button_container_layout.addWidget(self._bank_btn)
 
         self._bank_button_container = button_container
@@ -133,7 +143,7 @@ class SidebarNavigation:
         except QT_ERRORS:
             pass
 
-        self._savings_btn.setMinimumHeight(40)
+        self._savings_btn.setMinimumHeight(34)
         savings_button_layout.addWidget(self._savings_btn)
 
         self._savings_button_container = savings_button_container
@@ -163,7 +173,7 @@ class SidebarNavigation:
                 lambda: self._navigate("monthly_data")
             )
 
-        self._monthly_data_btn.setMinimumHeight(40)
+        self._monthly_data_btn.setMinimumHeight(34)
         button_container_layout.addWidget(self._monthly_data_btn)
 
         self._monthly_data_container = button_container
@@ -193,7 +203,7 @@ class SidebarNavigation:
                 lambda: self._navigate("one_time_events")
             )
 
-        self._one_time_events_btn.setMinimumHeight(40)
+        self._one_time_events_btn.setMinimumHeight(34)
         button_container_layout.addWidget(self._one_time_events_btn)
 
         self._one_time_events_container = button_container
@@ -222,7 +232,7 @@ class SidebarNavigation:
         except QT_ERRORS:
             pass
 
-        self._yearly_summary_btn.setMinimumHeight(40)
+        self._yearly_summary_btn.setMinimumHeight(34)
         button_container_layout.addWidget(self._yearly_summary_btn)
 
         self._yearly_summary_container = button_container
@@ -252,7 +262,7 @@ class SidebarNavigation:
                 lambda: self._navigate("installments")
             )
 
-        self._installments_btn.setMinimumHeight(40)
+        self._installments_btn.setMinimumHeight(34)
         button_container_layout.addWidget(self._installments_btn)
 
         self._installments_container = button_container
@@ -281,7 +291,7 @@ class SidebarNavigation:
         if self._navigate is not None:
             self._mortgage_btn.clicked.connect(lambda: self._navigate("assets"))
 
-        self._mortgage_btn.setMinimumHeight(40)
+        self._mortgage_btn.setMinimumHeight(34)
         button_container_layout.addWidget(self._mortgage_btn)
 
         self._mortgage_container = button_container
@@ -303,7 +313,7 @@ class SidebarNavigation:
         if navigate is not None:
             btn.clicked.connect(lambda: navigate(route))
 
-        btn.setMinimumHeight(40)
+        btn.setMinimumHeight(34)
         self._layout.addWidget(btn)
         return btn
 

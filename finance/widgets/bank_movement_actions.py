@@ -2,16 +2,17 @@ from __future__ import annotations
 
 from typing import Callable, Optional
 
-from ..qt import QWidget, QVBoxLayout, QPushButton, QSizePolicy, Qt
+from ..qt import QPushButton, QSizePolicy, Qt, QVBoxLayout, QWidget
 from ..utils.safe import QT_ERRORS
 
 
 class BankMovementActions(QWidget):
+    """The one button under the menu that adds a movement."""
+
     def __init__(
         self,
         parent: Optional[QWidget] = None,
-        on_add_income: Optional[Callable[[], None]] = None,
-        on_add_outcome: Optional[Callable[[], None]] = None,
+        on_add: Optional[Callable[[], None]] = None,
     ) -> None:
         super().__init__(parent)
         self.setObjectName("SidebarActions")
@@ -21,36 +22,12 @@ class BankMovementActions(QWidget):
             pass
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 8, 0, 0)
-        layout.setSpacing(8)
+        layout.setContentsMargins(0, 0, 0, 0)
 
-        self._income_btn = QPushButton("הוספת הכנסה", self)
-        self._income_btn.setObjectName("SidebarIncomeButton")
-        try:
-            self._income_btn.setSizePolicy(
-                QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
-            )
-        except QT_ERRORS:
-            pass
-        if on_add_income is not None:
-            self._income_btn.clicked.connect(on_add_income)
-
-        self._outcome_btn = QPushButton("הוספת הוצאה", self)
-        self._outcome_btn.setObjectName("SidebarOutcomeButton")
-        try:
-            self._outcome_btn.setSizePolicy(
-                QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
-            )
-        except QT_ERRORS:
-            pass
-        if on_add_outcome is not None:
-            self._outcome_btn.clicked.connect(on_add_outcome)
-
-        layout.addWidget(self._income_btn)
-        layout.addWidget(self._outcome_btn)
-
-    def income_button(self) -> QPushButton:
-        return self._income_btn
-
-    def outcome_button(self) -> QPushButton:
-        return self._outcome_btn
+        self.add_button = QPushButton("\u200f+  תנועה חדשה", self)
+        self.add_button.setObjectName("SidebarNewMovementButton")
+        self.add_button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.add_button.setToolTip("הוספת הוצאה או הכנסה (⌘N / Ctrl+N)")
+        if on_add is not None:
+            self.add_button.clicked.connect(lambda _c=False: on_add())
+        layout.addWidget(self.add_button)

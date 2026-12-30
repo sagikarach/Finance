@@ -186,6 +186,13 @@ def load_buttons_light_styles() -> str:
         font-size: 10px;
         padding: 0px;
     }
+    /* The expense/income switch of the new-movement window. */
+    QPushButton#KindExpense, QPushButton#KindIncome {
+        background: #efede6; color: #64748b; border: none; border-radius: 10px;
+        padding: 8px 12px; font-size: 14px; font-weight: 700;
+    }
+    QPushButton#KindExpense:checked { background: #d66a4e; color: #ffffff; }
+    QPushButton#KindIncome:checked { background: #2f9e68; color: #ffffff; }
     """
 
 
@@ -359,4 +366,11 @@ def load_buttons_dark_styles() -> str:
         font-size: 10px;
         padding: 0px;
     }
+    /* The expense/income switch of the new-movement window. */
+    QPushButton#KindExpense, QPushButton#KindIncome {
+        background: #1f2937; color: #9ca3af; border: none; border-radius: 10px;
+        padding: 8px 12px; font-size: 14px; font-weight: 700;
+    }
+    QPushButton#KindExpense:checked { background: #a94c34; color: #ffffff; }
+    QPushButton#KindIncome:checked { background: #278a59; color: #ffffff; }
     """
