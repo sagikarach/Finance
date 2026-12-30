@@ -30,6 +30,21 @@ def load_buttons_light_styles() -> str:
     QPushButton#PrimaryButton:pressed {
         background: #226f49;
     }
+    QToolButton#TextActionButton {
+        background: #f4f2ec;
+        color: #1e1e22;
+        border: 1px solid #e3e1d8;
+        border-radius: 8px;
+        padding: 6px 12px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+    QToolButton#TextActionButton:hover {
+        background: #eae7dd;
+    }
+    QToolButton#TextActionButton:disabled {
+        color: #94a3b8;
+    }
     QToolButton#IconButton {
         background: transparent;
         border: none;
@@ -101,6 +116,11 @@ def load_buttons_light_styles() -> str:
     }
     QPushButton#SecondaryButton:pressed {
         background: #cbd5e1;
+    }
+    QPushButton#SecondaryButton:checked {
+        background: #dbeafe;
+        border: 1px solid #60a5fa;
+        color: #1e3a8a;
     }
     QPushButton#AssetTabButton {
         background: transparent;
@@ -196,6 +216,21 @@ def load_buttons_dark_styles() -> str:
         font-size: 18px;
         color: #e5e7eb;
     }
+    QToolButton#TextActionButton {
+        background: #1e293b;
+        color: #e5e7eb;
+        border: 1px solid #334155;
+        border-radius: 8px;
+        padding: 6px 12px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+    QToolButton#TextActionButton:hover {
+        background: #334155;
+    }
+    QToolButton#TextActionButton:disabled {
+        color: #94a3b8;
+    }
     QToolButton#IconButton {
         min-width: 32px;
         max-width: 32px;
@@ -253,6 +288,11 @@ def load_buttons_dark_styles() -> str:
     }
     QPushButton#SecondaryButton:pressed {
         background: #334155;
+    }
+    QPushButton#SecondaryButton:checked {
+        background: #1e3a5f;
+        border: 1px solid #60a5fa;
+        color: #dbeafe;
     }
     QPushButton#AssetTabButton {
         background: transparent;

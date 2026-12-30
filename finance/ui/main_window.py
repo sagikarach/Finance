@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from ..utils.safe import swallow
 
-from typing import Dict
+from typing import Any, Dict
 import sys
 import threading
 
@@ -19,6 +19,7 @@ from ..pages.mortgage_page import MortgagePage
 from ..pages.assets_page import AssetsPage
 from ..pages.asset_detail_page import AssetDetailPage
 from ..pages.insurances_page import InsurancesPage
+from ..pages.movements_page import MovementsPage
 from ..pages.yearly_summary_page import YearlySummaryPage
 from ..pages.yearly_category_trends_page import YearlyCategoryTrendsPage
 from ..pages.yearly_overview_page import YearlyOverviewPage
@@ -262,6 +263,14 @@ class MainWindow(QMainWindow):
             ),
         )
         self.router.register(
+            "movements",
+            lambda: MovementsPage(
+                app_context=self._app_context,
+                parent=self._stack,
+                navigate=self.router.navigate,
+            ),
+        )
+        self.router.register(
             "insurances",
             lambda: InsurancesPage(
                 app_context=self._app_context,
@@ -294,30 +303,34 @@ class MainWindow(QMainWindow):
             ),
         )
 
+    def closeEvent(self, event: Any) -> None:  # noqa: N802 (Qt naming)
+        self.router.leave_current()
+        super().closeEvent(event)
+
     def _build_menu(self) -> None:
         menu_bar = self.menuBar()
 
-        nav_menu = menu_bar.addMenu("Navigate")
-        action_home = QAction("Home", self)
-        action_home.triggered.connect(lambda: self.router.navigate("home"))
-        nav_menu.addAction(action_home)
-        action_bank = QAction("חשבונות", self)
-        action_bank.triggered.connect(lambda: self.router.navigate("bank_accounts"))
-        nav_menu.addAction(action_bank)
-        action_installments = QAction("תשלומים", self)
-        action_installments.triggered.connect(
-            lambda: self.router.navigate("installments")
-        )
-        nav_menu.addAction(action_installments)
+        nav_menu = menu_bar.addMenu("ניווט")
+        for route, title in (
+            ("home", "לוח בקרה"),
+            ("movements", "תנועות"),
+            ("bank_accounts", "חשבונות"),
+            ("savings", "חסכונות"),
+            ("monthly_data", "סיכום חודשי"),
+            ("yearly_overview", "סיכום שנתי"),
+            ("one_time_events", "אירועים"),
+            ("installments", "תשלומים"),
+            ("assets", "נכסים"),
+            ("insurances", "ביטוחים"),
+        ):
+            action = QAction(title, self)
+            action.triggered.connect(
+                lambda _checked=False, r=route: self.router.navigate(r)
+            )
+            nav_menu.addAction(action)
 
-        action_insurances = QAction("ביטוחים", self)
-        action_insurances.triggered.connect(
-            lambda: self.router.navigate("insurances")
-        )
-        nav_menu.addAction(action_insurances)
-
-        help_menu = menu_bar.addMenu("Help")
-        action_update = QAction("Check for Updates (macOS)", self)
+        help_menu = menu_bar.addMenu("עזרה")
+        action_update = QAction("בדיקת עדכונים", self)
         action_update.triggered.connect(self._check_for_updates_action)
         help_menu.addAction(action_update)
 

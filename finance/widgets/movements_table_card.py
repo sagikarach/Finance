@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import List, Optional
 
 from ..models.bank_movement import BankMovement
-from ..utils.formatting import format_currency
+from ..utils.formatting import format_currency, format_date
 from ..qt import (
     QColor,
     QApplication,
@@ -107,7 +107,7 @@ class MovementsTableCard(QWidget):
         self._table.setRowCount(len(movements))
         for row, movement in enumerate(movements):
             try:
-                date_str = str(movement.date or "")
+                date_str = format_date(movement.date)
                 display_amount = abs(float(movement.amount))
                 category_str = str(movement.category or "")
                 account_str = str(movement.account_name or "")

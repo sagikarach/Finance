@@ -226,9 +226,13 @@ class YearlyBalanceChart(QWidget):
 
         y_min = min(base_values) if base_values else 0.0
         y_max = max(base_values) if base_values else 0.0
-        y0_min, y0_max, tick = self._nice_y_axis_range(y_min, y_max)
-        y0_min = min(y0_min, 0.0)
-        y0_max = max(y0_max, 0.0)
+        # Zero is always shown, so it must be part of the range the tick step is
+        # computed from — otherwise there are too many labels to draw.
+        y0_min, y0_max, tick = self._nice_y_axis_range(min(y_min, 0.0), max(y_max, 0.0))
+        if y_min >= 0.0 and y_max > 0.0:
+            y0_min = 0.0  # nothing below zero to show
+        elif y_max <= 0.0 and y_min < 0.0:
+            y0_max = 0.0
         axis_y.setRange(y0_min, y0_max)
 
         # ── vertical separator at forecast boundary ───────────────────────

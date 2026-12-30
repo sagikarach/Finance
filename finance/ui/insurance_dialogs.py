@@ -24,7 +24,7 @@ from ..qt import (
     QWidget,
 )
 from ..styles import tone as _tone
-from ..utils.formatting import format_currency, parse_float
+from ..utils.formatting import format_currency, format_date, parse_float
 from ..utils.safe import QT_ERRORS
 from ..widgets.category_combo import category_label
 from .dialog_utils import (
@@ -224,7 +224,7 @@ class LinkExpensesDialog(QDialog):
             )
             self._table.setItem(row, 0, check)
             texts = (
-                str(m.date),
+                format_date(m.date),
                 format_currency(-m.amount),
                 str(m.description or ""),
                 category,

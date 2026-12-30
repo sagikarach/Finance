@@ -292,6 +292,14 @@ class BankMovementDialog(QDialog):
         for mt in MovementType:
             self._type_combo.addItem(wrap_hebrew_rtl(mt.value), mt)
         apply_rtl_alignment(self._type_combo)
+        # A suggestion still overrides the default.
+        self._type_combo.setCurrentIndex(
+            max(0, self._type_combo.findData(MovementType.MONTHLY))
+        )
+        self._type_combo.setToolTip(
+            "חודשי: חוזר בכל חודש ונכלל בתזרים החודשי הממוצע.\n"
+            "חד פעמי: לא נכלל בתזרים החודשי הממוצע."
+        )
         self._default_type_index = self._type_combo.currentIndex()
         try:
             self._type_combo.activated.connect(self._on_type_activated)

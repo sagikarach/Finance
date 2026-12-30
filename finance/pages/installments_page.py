@@ -37,6 +37,7 @@ from ..models.installment_plan import (
 from ..models.installments_service import InstallmentsService
 from ..widgets.installments_selector import InstallmentsSelector
 from ..widgets.category_combo import CategoryComboBox, category_value, fill_category_combo
+from ..widgets.empty_state import EmptyState
 from .base_page import BasePage
 
 
@@ -404,6 +405,7 @@ class InstallmentsPage(BasePage):
         self._selector: Optional[InstallmentsSelector] = None
         self._edit_btn: Optional[QToolButton] = None
         self._table: Optional[QTableWidget] = None
+        self._empty: Optional[EmptyState] = None
         self._exclude_btn: Optional[QToolButton] = None
         self._card_original: Optional[QLabel] = None
         self._card_paid: Optional[QLabel] = None
@@ -513,8 +515,8 @@ class InstallmentsPage(BasePage):
         actions_l.addWidget(self._selector, 0)
 
         self._exclude_btn = QToolButton(actions)
-        self._exclude_btn.setObjectName("IconButton")
-        self._exclude_btn.setText("🚫")
+        self._exclude_btn.setObjectName("TextActionButton")
+        self._exclude_btn.setText("החרג תנועה")
         self._exclude_btn.setToolTip("החרג תנועה מהרשימה")
         self._exclude_btn.clicked.connect(self._on_exclude_selected_row)
         actions_l.addWidget(self._exclude_btn)
@@ -663,6 +665,13 @@ class InstallmentsPage(BasePage):
         except QT_ERRORS:
             pass
         table_card_l.addWidget(self._table, 1)
+        self._empty = EmptyState(
+            "כאן עוקבים אחרי קניות בתשלומים והוראות קבע: כמה שולם וכמה נשאר.",
+            "הוסף תכנית תשלומים",
+            self._on_add_clicked,
+            table_card,
+        )
+        table_card_l.addWidget(self._empty, 1)
         return table_card
 
     def _reload(self) -> None:
@@ -695,6 +704,9 @@ class InstallmentsPage(BasePage):
         plan = self._selected_plan()
         if self._table is None:
             return
+        self._table.setVisible(plan is not None)
+        if self._empty is not None:
+            self._empty.setVisible(plan is None)
         if plan is None:
             self._table.setRowCount(0)
             if self._name_lbl is not None:

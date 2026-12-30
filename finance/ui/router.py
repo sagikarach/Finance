@@ -20,6 +20,7 @@ class Router:
         current = self.current_route()
         if current is not None and current != route_name:
             self._previous_route = current
+            self.leave_current()
 
         if route_name not in self._route_name_to_index:
             self._ensure_created(route_name)
@@ -40,6 +41,16 @@ class Router:
                 pass
 
         self._stack.setCurrentIndex(index)
+
+    def leave_current(self) -> None:
+        """Let the shown page store unfinished work (before another page loads
+        its data, or before the app quits)."""
+        widget = self._stack.currentWidget()
+        if widget is not None and hasattr(widget, "on_route_deactivated"):
+            try:
+                widget.on_route_deactivated()
+            except QT_ERRORS:
+                pass
 
     def previous_route(self) -> str:
         return self._previous_route or "home"

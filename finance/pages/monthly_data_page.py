@@ -177,31 +177,7 @@ class MonthlyDataPage(BasePage):
         dlg.exec()
 
     def _delete_movement_and_refresh(self, movement_id: str) -> None:
-        movement_id = str(movement_id or "").strip()
-        if not movement_id:
-            return
-
-        try:
-            svc = self._bank_movement_service
-            if svc is None:
-                return
-            self._accounts = svc.delete_movement(
-                self._accounts, movement_id=movement_id, record_history=True
-            )
-        except QT_ERRORS:
-            return
-
-        try:
-            if self._accounts_service is not None:
-                self._accounts_service.save_all(self._accounts)
-        except QT_ERRORS:
-            pass
-
-        try:
-            self._load_and_refresh_accounts()
-        except QT_ERRORS:
-            pass
-
+        self._delete_movement(movement_id)
         try:
             self._refresh_report_content()
         except QT_ERRORS:

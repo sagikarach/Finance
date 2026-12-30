@@ -11,10 +11,10 @@ class TimeRangeBar(QWidget):
     range_changed = Signal(int)
 
     PRESETS: List[Tuple[str, int]] = [
-        ("3M", 3),
-        ("6M", 6),
-        ("1Y", 12),
-        ("2Y", 24),
+        ("3 ח׳", 3),
+        ("6 ח׳", 6),
+        ("שנה", 12),
+        ("שנתיים", 24),
         ("הכל", 0),
         ("תחזית", -1),
     ]

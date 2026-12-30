@@ -265,8 +265,14 @@ class CategoryTrendsChart(QWidget):
         self._animate_swap(old_view=old_view, new_view=view)
 
     def _nice_y_axis(self, max_val: float) -> tuple[float, float]:
-        step = 1000.0
         v = float(max(0.0, max_val))
+        # At most 6 steps (1/2/5 × 10ⁿ): with more labels than fit, Qt draws "...".
+        step = next(
+            mult * 10.0**exp
+            for exp in range(3, 300)
+            for mult in (1, 2, 5)
+            if v <= 6 * mult * 10.0**exp
+        )
         if v <= 0.0:
             return step, step
         top = math.ceil(v / step) * step

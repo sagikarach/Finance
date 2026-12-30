@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from ..qt import QDialog, QVBoxLayout, QHBoxLayout, QPushButton, Qt, QComboBox, QWidget, QStyledItemDelegate
+from ..utils.formatting import format_date
 from ..utils.safe import QT_ERRORS
 from ..utils.rtl import unwrap_rtl as unwrap_rtl, wrap_hebrew_rtl as wrap_hebrew_rtl
 
@@ -179,6 +180,8 @@ def make_table_danger_button(text: str, parent: QWidget) -> QPushButton:
     """
     btn = QPushButton(text, parent)
     btn.setObjectName("DangerButton")
+    # In a dialog, Enter clicks the first auto-default button — never a delete.
+    btn.setAutoDefault(False)
     btn.setStyleSheet("""
         QPushButton#DangerButton {
             background: #fee2e2;
@@ -263,4 +266,4 @@ def open_details_from_table(table, row: int, col: int, parent) -> None:
 
         m = next((x for x in JsonFileBankMovementProvider().list_movements() if x.id == mid), None)
         if m is not None and item is not None:
-            item.setText(f"{m.date}{expectation_marker(m)}")
+            item.setText(f"{format_date(m.date)}{expectation_marker(m)}")

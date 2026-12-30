@@ -140,7 +140,7 @@ class FirebaseSyncCard(QWidget):
         reset_btn = QPushButton("אפס נתונים מקומיים", self)
         reset_btn.setObjectName("SecondaryButton")
         try:
-            reset_btn.setToolTip("מוחק קבצי מטמון מקומיים עבור ה-Workspace הנוכחי")
+            reset_btn.setToolTip("מוחק קבצי מטמון מקומיים של התקציב הנוכחי")
         except QT_ERRORS:
             pass
         danger_row.addWidget(reset_btn)
@@ -192,7 +192,7 @@ class FirebaseSyncCard(QWidget):
             lambda_layout.setContentsMargins(28, 22, 28, 22)
             lambda_layout.setSpacing(12)
             msg = QLabel(
-                "זה ימחק את קבצי המטמון המקומיים עבור ה-Workspace הזה בלבד.\n"
+                "זה ימחק את קבצי המטמון המקומיים של התקציב הזה בלבד.\n"
                 "אחרי זה מומלץ לבצע סנכרון (Pull) כדי למשוך נתונים מהענן.\n\n"
                 f"Workspace: {wid}",
                 dlg,

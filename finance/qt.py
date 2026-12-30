@@ -102,6 +102,7 @@ Slot = _get(_core, "Slot") or _get(_core, "pyqtSlot")
 Qt: Any = _get(_core, "Qt")
 QEvent = _get(_core, "QEvent")
 QTimer = _get(_core, "QTimer")
+QObject = _get(_core, "QObject")
 QMarginsF = _get(_core, "QMarginsF")
 QDate = _get(_core, "QDate")
 QLocale = _get(_core, "QLocale")
@@ -169,6 +170,7 @@ __all__ = [
     "QDateEdit",
     "QLocale",
     "QTimer",
+    "QObject",
     "QSize",
     "QTableWidget",
     "QTableWidgetItem",

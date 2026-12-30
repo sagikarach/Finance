@@ -32,3 +32,13 @@ def format_currency(value: float, use_compact: bool = False) -> str:
             return f"₪{value:,.2f}"
     except (ValueError, TypeError):
         return f"₪{value}"
+
+
+def format_date(value: object) -> str:
+    """A stored ISO date as shown to the user: ``2026-12-23`` → ``23/12/2026``.
+    Anything else is returned as is."""
+    text = str(value or "").strip()
+    parts = text[:10].split("-")
+    if len(parts) == 3 and all(p.isdigit() for p in parts) and len(parts[0]) == 4:
+        return f"{int(parts[2]):02d}/{int(parts[1]):02d}/{parts[0]}"
+    return text

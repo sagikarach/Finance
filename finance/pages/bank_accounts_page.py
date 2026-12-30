@@ -16,6 +16,7 @@ from ..models.accounts_service import AccountsService
 from ..models.overview import AccountsOverview
 from ..widgets.accounts_pie_chart import AccountsPieChart
 from ..utils.formatting import format_currency
+from ..widgets.empty_state import EmptyState
 from .base_page import BasePage
 from ..utils.safe import QT_ERRORS
 from ..styles import tone as _tone
@@ -66,6 +67,12 @@ class BankAccountsPage(BasePage):
         "#B9B6F0", "#C6D3B4", "#F2D06B", "#E9A491", "#9BB4E6",
         "#8FBF9F", "#E0B0D8", "#F7E2A6", "#7FB3B3", "#E8A87C",
     ]
+
+    def _open_accounts_settings(self) -> None:
+        if isinstance(self._app_context, dict):
+            self._app_context["settings_section"] = "1"  # "חשבונות"
+        if self._navigate is not None:
+            self._navigate("settings")
 
     def _stat_card(self, object_name: str, title: str, value: str) -> QWidget:
         return self._make_stat_card(object_name, title, value)
@@ -143,10 +150,13 @@ class BankAccountsPage(BasePage):
         main_col.addLayout(cards_row, 0)
 
         if not bank_accounts:
-            placeholder = QLabel("אין חשבונות בנק להצגה", self)
-            placeholder.setObjectName("Subtitle")
-            placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            main_col.addWidget(placeholder, 1)
+            empty = EmptyState(
+                "עדיין אין חשבונות. מוסיפים חשבון בהגדרות, ואחר כך אפשר להזין תנועות.",
+                "הוסף חשבון",
+                self._open_accounts_settings,
+                self,
+            )
+            main_col.addWidget(empty, 1)
             return
 
         # ── content row: donut + colour-coded account list ──
