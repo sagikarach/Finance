@@ -22,9 +22,10 @@ from ..qt import (
 )
 from ..styles import tone as _tone
 from ..ui.insurance_dialogs import InsuranceDialog, LinkExpensesDialog
-from ..utils.formatting import format_currency
+from ..utils.formatting import format_currency, format_date
 from ..utils.safe import QT_ERRORS
 from ..widgets.category_combo import category_label
+from ..widgets.empty_state import EmptyState
 from .base_page import BasePage
 
 _RENEWAL_SOON_DAYS = 30
@@ -57,6 +58,7 @@ class InsurancesPage(BasePage):
         self._selected_id: str = ""
         self._summary_labels: Dict[str, QLabel] = {}
         self._table: Optional[QTableWidget] = None
+        self._empty: Optional[EmptyState] = None
         self._expenses_table: Optional[QTableWidget] = None
         self._expenses_title: Optional[QLabel] = None
         self._policy_buttons: List[QToolButton] = []
@@ -104,10 +106,10 @@ class InsurancesPage(BasePage):
         lay.addLayout(cards)
 
         panel, _, buttons = self._panel(root, "הביטוחים שלי")
-        self._button(buttons, "➕", "הוסף ביטוח", self._on_add)
+        self._button(buttons, "הוסף", "הוסף ביטוח", self._on_add)
         for text, tip, handler in (
-            ("✎", "ערוך ביטוח", self._on_edit),
-            ("🗑", "מחק ביטוח", self._on_delete),
+            ("ערוך", "ערוך ביטוח", self._on_edit),
+            ("מחק", "מחק ביטוח", self._on_delete),
         ):
             self._policy_buttons.append(self._button(buttons, text, tip, handler))
         self._table = self._make_table(
@@ -121,12 +123,19 @@ class InsurancesPage(BasePage):
             )
         self._table.itemSelectionChanged.connect(self._on_selection_changed)
         self._table.doubleClicked.connect(lambda _index: self._on_edit())
+        self._empty = EmptyState(
+            "עדיין אין ביטוחים. הוסף ביטוח וקשר אליו את החיובים כדי לראות כמה הוא עולה.",
+            "הוסף ביטוח",
+            self._on_add,
+            panel,
+        )
+        panel.layout().addWidget(self._empty, 1)
         lay.addWidget(panel, 1)
 
         panel, self._expenses_title, buttons = self._panel(root, "")
         for text, tip, handler in (
-            ("🔗", "קשר הוצאות לביטוח", self._on_link),
-            ("🚫", "הסר קישור של ההוצאות שנבחרו", self._on_unlink),
+            ("קשר הוצאות", "קשר הוצאות לביטוח", self._on_link),
+            ("הסר קישור", "הסר קישור של ההוצאות שנבחרו", self._on_unlink),
         ):
             self._policy_buttons.append(self._button(buttons, text, tip, handler))
         self._expenses_table = self._make_table(
@@ -156,7 +165,7 @@ class InsurancesPage(BasePage):
         self, row: QHBoxLayout, text: str, tooltip: str, handler: Callable[[], None]
     ) -> QToolButton:
         btn = QToolButton(self)
-        btn.setObjectName("IconButton")
+        btn.setObjectName("TextActionButton")
         btn.setText(text)
         btn.setToolTip(tooltip)
         btn.clicked.connect(lambda _checked=False: handler())
@@ -198,6 +207,10 @@ class InsurancesPage(BasePage):
         ):
             self._summary_labels[key].setText(text)
 
+        self._table.setVisible(bool(self._policies))
+        if self._empty is not None:
+            self._empty.setVisible(not self._policies)
+
         ids = [p.id for p in self._policies]
         if self._selected_id not in ids:
             self._selected_id = ids[0] if ids else ""
@@ -225,7 +238,7 @@ class InsurancesPage(BasePage):
             p.provider or "—",
             f"{mark}{format_currency(cost.monthly)}",
             f"{mark}{format_currency(cost.yearly)}",
-            str(last.date) if last else "לא קושר",
+            format_date(last.date) if last else "לא קושר",
             renewal_text(p),
         )
         days = p.days_to_renewal()
@@ -261,14 +274,14 @@ class InsurancesPage(BasePage):
         self._expenses_title.setText(
             f"הוצאות של {policy.name} · {len(rows)} חיובים · {total}"
             if rows
-            else f"אין הוצאות מקושרות אל {policy.name} — לחץ על 🔗 כדי לקשר"
+            else f"אין הוצאות מקושרות אל {policy.name} — לחץ על ״קשר הוצאות״"
         )
         picked = set(policy.linked_movement_ids)
         self._expenses_table.clearSelection()
         self._expenses_table.setRowCount(len(rows))
         for row, m in enumerate(rows):
             texts = (
-                str(m.date),
+                format_date(m.date),
                 format_currency(-m.amount),
                 str(m.description or ""),
                 category_label(m.category) if m.category else "",

@@ -27,6 +27,7 @@ from ..models.accounts import parse_iso_date
 from ..models.mortgage_service import MortgageService
 from ..models.asset import build_asset, new_asset_record
 from ..ui.dialog_utils import setup_calendar_popup
+from ..widgets.empty_state import EmptyState
 from .base_page import BasePage
 
 
@@ -261,6 +262,7 @@ class AssetsPage(BasePage):
         self._service = MortgageService()
         self._assets: List[Mortgage] = []
         self._table: Optional[QTableWidget] = None
+        self._empty: Optional[EmptyState] = None
         self._summary_labels: dict = {}
         super().__init__(*args, **kwargs)
 
@@ -327,29 +329,29 @@ class AssetsPage(BasePage):
         header_row.addStretch(1)
 
         add_btn = QToolButton(header_card)
-        add_btn.setObjectName("IconButton")
-        add_btn.setText("➕")
+        add_btn.setObjectName("TextActionButton")
+        add_btn.setText("הוסף")
         add_btn.setToolTip("הוסף נכס")
         add_btn.clicked.connect(self._on_add)
         header_row.addWidget(add_btn)
 
         open_btn = QToolButton(header_card)
-        open_btn.setObjectName("IconButton")
-        open_btn.setText("✎")
+        open_btn.setObjectName("TextActionButton")
+        open_btn.setText("ערוך")
         open_btn.setToolTip("פתח / ערוך")
         open_btn.clicked.connect(self._on_open_selected)
         header_row.addWidget(open_btn)
 
         sell_btn = QToolButton(header_card)
-        sell_btn.setObjectName("IconButton")
-        sell_btn.setText("💰")
+        sell_btn.setObjectName("TextActionButton")
+        sell_btn.setText("מכירה")
         sell_btn.setToolTip("מכור נכס")
         sell_btn.clicked.connect(self._on_sell)
         header_row.addWidget(sell_btn)
 
         delete_btn = QToolButton(header_card)
-        delete_btn.setObjectName("IconButton")
-        delete_btn.setText("🗑")
+        delete_btn.setObjectName("TextActionButton")
+        delete_btn.setText("מחק")
         delete_btn.setToolTip("מחק נכס")
         delete_btn.clicked.connect(self._on_delete)
         header_row.addWidget(delete_btn)
@@ -387,6 +389,13 @@ class AssetsPage(BasePage):
             pass
         self._table.doubleClicked.connect(self._on_open_selected)
         table_card_l.addWidget(self._table, 1)
+        self._empty = EmptyState(
+            "עדיין אין נכסים. הוסף דירה, רכב או נכס אחר כדי לעקוב אחרי השווי והעלויות.",
+            "הוסף נכס",
+            self._on_add,
+            table_card,
+        )
+        table_card_l.addWidget(self._empty, 1)
         lay.addWidget(table_card, 1)
 
         self._reload()
@@ -425,6 +434,9 @@ class AssetsPage(BasePage):
         if self._table is None:
             return
         self._table.setRowCount(len(self._assets))
+        self._table.setVisible(bool(self._assets))
+        if self._empty is not None:
+            self._empty.setVisible(not self._assets)
         for row, a in enumerate(self._assets):
             kind_txt = str(getattr(a.kind, "value", a.kind))
             sold = self._is_sold(a)

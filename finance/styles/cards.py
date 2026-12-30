@@ -66,6 +66,7 @@ def load_cards_light_styles() -> str:
         border-radius: 22px;
     }
     QWidget#DashCard *, QWidget#DashCardGreen * { background: transparent; }
+    QWidget#DashCard QLabel#StatSubtle { font-size: 12px; font-weight: 600; color: #6b7280; }
     QWidget#DashCard QLabel#StatTitle, QWidget#DashCardGreen QLabel#StatTitle {
         font-size: 14px; font-weight: 700; color: #8b8e86;
     }
@@ -84,12 +85,14 @@ def load_cards_light_styles() -> str:
     /* Monthly-summary cards (income / expense / net) */
     QWidget#MonthIncomeCard { background: #eaf5ef; border: none; border-radius: 20px; }
     QWidget#MonthIncomeCard * { background: transparent; }
+    QWidget#MonthIncomeCard QLabel#StatSubtle { font-size: 12px; font-weight: 600; color: #5b7a68; }
     QWidget#MonthIncomeCard QLabel#StatTitle,
     QWidget#MonthIncomeCard QLabel#Subtitle { font-size: 13px; font-weight: 700; color: #5b7a68; }
     QWidget#MonthIncomeCard QLabel#StatValueCard,
     QWidget#MonthIncomeCard QLabel#StatValueLarge { font-size: 26px; font-weight: 900; color: #2f9e68; }
     QWidget#MonthExpenseCard { background: #fbeae4; border: none; border-radius: 20px; }
     QWidget#MonthExpenseCard * { background: transparent; }
+    QWidget#MonthExpenseCard QLabel#StatSubtle { font-size: 12px; font-weight: 600; color: #9a6a58; }
     QWidget#MonthExpenseCard QLabel#StatTitle,
     QWidget#MonthExpenseCard QLabel#Subtitle { font-size: 13px; font-weight: 700; color: #9a6a58; }
     QWidget#MonthExpenseCard QLabel#StatValueCard,
@@ -344,18 +347,21 @@ def _redesign_cards_dark() -> str:
     QWidget#DashCard, QWidget#DashCardGreen { background: #111827;
         border: 1px solid #1e293b; border-radius: 22px; }
     QWidget#DashCard *, QWidget#DashCardGreen * { background: transparent; }
-    QWidget#DashCard QLabel#StatTitle, QWidget#DashCardGreen QLabel#StatTitle { color: #9ca3af; }
+    QWidget#DashCard QLabel#StatTitle, QWidget#DashCardGreen QLabel#StatTitle,
+    QWidget#DashCard QLabel#StatSubtle { color: #9ca3af; }
     QWidget#DashCard QLabel#StatValueLarge { color: #cfcbf7; }
     QWidget#DashCardGreen QLabel#StatValueLarge { color: #5fc28c; }
     QLabel#PanelSubtitle { color: #9ca3af; background: transparent; }
     QLabel#PanelTitle { color: #e5e7eb; background: transparent; }
     QWidget#MonthIncomeCard { background: #14241c; border: 1px solid #1f3a2c; border-radius: 20px; }
     QWidget#MonthIncomeCard * { background: transparent; }
-    QWidget#MonthIncomeCard QLabel#StatTitle, QWidget#MonthIncomeCard QLabel#Subtitle { color: #8fbf9f; }
+    QWidget#MonthIncomeCard QLabel#StatTitle, QWidget#MonthIncomeCard QLabel#StatSubtle,
+    QWidget#MonthIncomeCard QLabel#Subtitle { color: #8fbf9f; }
     QWidget#MonthIncomeCard QLabel#StatValueCard,
     QWidget#MonthIncomeCard QLabel#StatValueLarge { color: #5fc28c; }
     QWidget#MonthExpenseCard { background: #2a1c18; border: 1px solid #3d2822; border-radius: 20px; }
     QWidget#MonthExpenseCard * { background: transparent; }
+    QWidget#MonthExpenseCard QLabel#StatSubtle,
     QWidget#MonthExpenseCard QLabel#StatTitle, QWidget#MonthExpenseCard QLabel#Subtitle { color: #d9a08f; }
     QWidget#MonthExpenseCard QLabel#StatValueCard,
     QWidget#MonthExpenseCard QLabel#StatValueLarge { color: #e9a491; }

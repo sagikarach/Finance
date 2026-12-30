@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date as _date
-from typing import Any, Callable, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from ..qt import (
     QDialog,
@@ -9,6 +10,7 @@ from ..qt import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QPushButton,
     QComboBox,
     QDateEdit,
     Qt,
@@ -135,18 +137,27 @@ def notify_category_added(callback: Any, name: str, parent_name: str) -> None:
         callback(name)
 
 
+@dataclass(frozen=True)
+class MovementKindOptions:
+    """What the window needs to know about one kind (income or expense)."""
+
+    categories: List[str]
+    on_category_added: Optional[Callable[..., Any]] = None
+    suggest_category: Optional[Callable[[str, float], Any]] = None
+
+
 class BankMovementDialog(QDialog):
     def __init__(
         self,
         accounts: List[MoneyAccount],
-        categories: List[str],
-        is_income: bool,
+        options_for: Callable[[bool], MovementKindOptions],
+        is_income: bool = False,
         parent: Optional[QDialog] = None,
-        on_category_added: Optional[Callable[[str], None]] = None,
-        suggest_category: Optional[Callable[[str, float], Any]] = None,
     ) -> None:
         super().__init__(parent)
-        self._suggest_category = suggest_category
+        self._options_for = options_for
+        options = options_for(is_income)
+        self._suggest_category = options.suggest_category
         # True once the user picks a category themselves — a suggestion never
         # overrides that choice.
         self._category_user_set = False
@@ -154,16 +165,30 @@ class BankMovementDialog(QDialog):
         self._suggested_index: Optional[int] = None  # index set by a suggestion
         self._suggested_type = False  # type combo set by a suggestion
         self._accounts = accounts
-        self._categories = list(categories)
-        self._on_category_added = on_category_added
+        self._categories = list(options.categories)
+        self._on_category_added = options.on_category_added
+        self._picked_categories: Dict[bool, str] = {}  # kept when switching kind
         self._is_income = is_income
         self._movement: Optional[BankMovement] = None
         self._last_category_index = 0
 
-        title = "הוספת הכנסה" if is_income else "הוספת הוצאה"
         layout: QVBoxLayout = setup_standard_rtl_dialog(
-            self, title=title, margins=(32, 24, 32, 24), spacing=12
+            self, title="תנועה חדשה", margins=(32, 24, 32, 24), spacing=12
         )
+
+        kind_row = QHBoxLayout()
+        kind_row.setSpacing(6)
+        self._expense_btn = QPushButton("הוצאה", self)
+        self._expense_btn.setObjectName("KindExpense")
+        self._income_btn = QPushButton("הכנסה", self)
+        self._income_btn.setObjectName("KindIncome")
+        for button in (self._expense_btn, self._income_btn):
+            button.setCheckable(True)
+            button.setAutoExclusive(True)
+            button.setAutoDefault(False)  # Enter adds the movement
+            kind_row.addWidget(button, 1)
+        (self._income_btn if is_income else self._expense_btn).setChecked(True)
+        self._income_btn.toggled.connect(self._set_kind)
 
         amount_row = QHBoxLayout()
         amount_row.setSpacing(8)
@@ -292,6 +317,14 @@ class BankMovementDialog(QDialog):
         for mt in MovementType:
             self._type_combo.addItem(wrap_hebrew_rtl(mt.value), mt)
         apply_rtl_alignment(self._type_combo)
+        # A suggestion still overrides the default.
+        self._type_combo.setCurrentIndex(
+            max(0, self._type_combo.findData(MovementType.MONTHLY))
+        )
+        self._type_combo.setToolTip(
+            "חודשי: חוזר בכל חודש ונכלל בתזרים החודשי הממוצע.\n"
+            "חד פעמי: לא נכלל בתזרים החודשי הממוצע."
+        )
         self._default_type_index = self._type_combo.currentIndex()
         try:
             self._type_combo.activated.connect(self._on_type_activated)
@@ -327,9 +360,7 @@ class BankMovementDialog(QDialog):
             pass
         desc_row.addWidget(desc_label, 0)
         desc_row.addWidget(self._description_edit, 1)
-        self._description_edit.setPlaceholderText(
-            "לדוגמה: משכורת" if is_income else "לדוגמה: סופרפארם לוד"
-        )
+        self._show_kind_hint()
         QTimer.singleShot(0, self._description_edit.setFocus)
 
         self._error_label = QLabel("", self)
@@ -345,6 +376,7 @@ class BankMovementDialog(QDialog):
 
         # What was bought comes first: the category and type are suggested
         # from it (and the amount), then the remaining details.
+        layout.addLayout(kind_row)
         layout.addLayout(desc_row)
         layout.addLayout(amount_row)
         layout.addLayout(category_row)
@@ -437,14 +469,52 @@ class BankMovementDialog(QDialog):
         primary_btn.clicked.connect(on_accept)
         cancel_btn.clicked.connect(self.reject)
 
-        if self._suggest_category is not None:
-            # Debounced: classify once typing pauses, not on every keystroke.
-            self._suggest_timer = QTimer(self)
-            self._suggest_timer.setSingleShot(True)
-            self._suggest_timer.setInterval(300)
-            self._suggest_timer.timeout.connect(self._apply_suggestion)
-            self._description_edit.textChanged.connect(self._schedule_suggestion)
-            self._amount_edit.textChanged.connect(self._schedule_suggestion)
+        # Debounced: classify once typing pauses, not on every keystroke.
+        self._suggest_timer = QTimer(self)
+        self._suggest_timer.setSingleShot(True)
+        self._suggest_timer.setInterval(300)
+        self._suggest_timer.timeout.connect(self._apply_suggestion)
+        self._description_edit.textChanged.connect(self._schedule_suggestion)
+        self._amount_edit.textChanged.connect(self._schedule_suggestion)
+
+    def _show_kind_hint(self) -> None:
+        self._description_edit.setPlaceholderText(
+            "לדוגמה: משכורת" if self._is_income else "לדוגמה: סופרפארם לוד"
+        )
+
+    def _set_kind(self, is_income: bool) -> None:
+        """Switch between expense and income. What was typed stays; the
+        categories are those of the new kind."""
+        if is_income == self._is_income:
+            return
+        combo = self._category_combo
+        if self._category_user_set:
+            self._picked_categories[self._is_income] = str(combo.currentData() or "")
+        self._is_income = is_income
+        options = self._options_for(is_income)
+        self._categories = list(options.categories)
+        self._on_category_added = options.on_category_added
+        self._suggest_category = options.suggest_category
+
+        combo.clear()
+        combo.set_hierarchical(not is_income)
+        self._fill_categories()
+        combo.addItem("הוסף קטגוריה חדשה…", self._add_category_sentinel)
+        apply_rtl_alignment(combo)
+        picked = self._picked_categories.get(is_income, "")
+        index = combo.findData(picked) if picked else -1
+        self._category_user_set = index >= 0
+        self._last_category_index = index if index >= 0 else self._default_category_index
+        combo.setCurrentIndex(self._last_category_index)
+        self._suggested_index = None
+        if self._suggested_type and not self._type_user_set:
+            self._type_combo.setCurrentIndex(self._default_type_index)
+        self._suggested_type = False
+        self._suggestion_label.hide()
+        self._error_label.hide()
+        self._show_kind_hint()
+        self._suggest_timer.stop()
+        self._apply_suggestion()
 
     def _show_error(self, message: str) -> None:
         self._error_label.setText(message)

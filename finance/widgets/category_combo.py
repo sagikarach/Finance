@@ -107,6 +107,9 @@ class CategoryComboBox(QComboBox):
         self._popup: Optional[Any] = None
         self.tree_widget: Optional[Any] = None  # the open popup's tree (tests)
 
+    def set_hierarchical(self, hierarchical: bool) -> None:
+        self._hierarchical = hierarchical
+
     # ── popup ──
     def showPopup(self) -> None:  # noqa: N802 (Qt naming)
         tree = active_tree() if self._hierarchical else None

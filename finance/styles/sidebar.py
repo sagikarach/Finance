@@ -30,19 +30,17 @@ def load_sidebar_light_styles() -> str:
         border-radius: 6px;
     }
     QLabel#AvatarCircle {
-        width: 72px;
-        height: 72px;
-        border-radius: 36px;
+        border-radius: 20px;
         background: #ffffff;
         border: 2px solid #b9b6f0;
         color: #0f172a;
-        font-size: 26px;
+        font-size: 18px;
         font-weight: 800;
     }
     QPushButton#SidebarNavButton {
         background: #ffffff;
         color: #0f172a;
-        padding: 10px 16px;
+        padding: 6px 16px;
         border-radius: 0px;
         border-top: 2px solid transparent;
         border-bottom: 2px solid transparent;
@@ -63,7 +61,7 @@ def load_sidebar_light_styles() -> str:
         border-bottom: 1px solid #ffffff;
         border-right: none;
         border-left: 4px solid #b9b6f0;
-        padding: 10px 16px 10px 12px;
+        padding: 6px 16px 6px 12px;
         font-weight: 700;
     }
     QPushButton#SidebarNavButton[collapsibleExpanded="true"] {
@@ -73,7 +71,7 @@ def load_sidebar_light_styles() -> str:
         border-bottom: none;
         border-right: none;
         border-left: 4px solid #b9b6f0;
-        padding: 10px 16px 10px 12px;
+        padding: 6px 16px 6px 12px;
         font-weight: 700;
     }
     QPushButton#SidebarNavButton:disabled {
@@ -83,13 +81,13 @@ def load_sidebar_light_styles() -> str:
         border-bottom: 1px solid #ffffff;
         border-right: none;
         border-left: 4px solid #b9b6f0;
-        padding: 10px 16px 10px 12px;
+        padding: 6px 16px 6px 12px;
         font-weight: 700;
     }
     QPushButton#SidebarNavButtonSavings {
         background: #ffffff;
         color: #0f172a;
-        padding: 10px 16px;
+        padding: 6px 16px;
         border-radius: 0px;
         border-top: 2px solid transparent;
         border-bottom: 2px solid transparent;
@@ -110,7 +108,7 @@ def load_sidebar_light_styles() -> str:
         border-bottom: 1px solid #ffffff;
         border-right: none;
         border-left: 4px solid #b9b6f0;
-        padding: 10px 16px 10px 12px;
+        padding: 6px 16px 6px 12px;
         font-weight: 700;
     }
     QPushButton#SidebarNavButtonSavings[collapsibleExpanded="true"] {
@@ -120,7 +118,7 @@ def load_sidebar_light_styles() -> str:
         border-bottom: none;
         border-right: none;
         border-left: 4px solid #b9b6f0;
-        padding: 10px 16px 10px 12px;
+        padding: 6px 16px 6px 12px;
         font-weight: 700;
     }
     QPushButton#SidebarNavButtonSavings:disabled {
@@ -130,7 +128,7 @@ def load_sidebar_light_styles() -> str:
         border-bottom: 1px solid #ffffff;
         border-right: none;
         border-left: 4px solid #b9b6f0;
-        padding: 10px 16px 10px 12px;
+        padding: 6px 16px 6px 12px;
         font-weight: 700;
     }
     QPushButton#SidebarNavToggle {
@@ -169,8 +167,7 @@ def load_sidebar_light_styles() -> str:
     QWidget#SidebarActions {
         background: #ffffff;
         border-radius: 12px;
-        min-height: 130px;
-        padding: 8px 8px 0px 8px;
+        padding: 0px;
     }
     QWidget#SidebarActions QPushButton {
         background: transparent;
@@ -190,45 +187,20 @@ def load_sidebar_light_styles() -> str:
     QWidget#SidebarActions QPushButton:pressed {
         background: #deddf8;
     }
-    /* Income = green, Outcome = clay (pastel accents). Scoped under the parent
-       id so they outrank the generic "#SidebarActions QPushButton" rule. */
-    QWidget#SidebarActions QPushButton#SidebarIncomeButton {
-        background: #2f9e68;
-        color: #ffffff;
-        font-weight: 800;
-        border: none;
-        border-radius: 14px;
-        padding: 12px 14px;
-        min-height: 40px;
+    QLabel#SidebarGroupTitle { font-size: 12px; font-weight: 700; color: #8a8f98; }
+    /* Scoped under the parent id so it outranks the generic
+       "#SidebarActions QPushButton" rule. */
+    QWidget#SidebarActions QPushButton#SidebarNewMovementButton {
+        background: #4a3f9e; color: #ffffff; font-size: 15px; font-weight: 800;
+        border: none; border-radius: 14px; padding: 6px 14px; margin: 0px;
     }
-    QWidget#SidebarActions QPushButton#SidebarIncomeButton:hover { background: #278a59; }
-    QWidget#SidebarActions QPushButton#SidebarIncomeButton:pressed { background: #226f49; }
-    QWidget#SidebarActions QPushButton#SidebarOutcomeButton {
-        background: #d66a4e;
-        color: #ffffff;
-        font-weight: 800;
-        border: none;
-        border-radius: 14px;
-        padding: 12px 14px;
-        min-height: 40px;
-    }
-    QWidget#SidebarActions QPushButton#SidebarOutcomeButton:hover { background: #c25a40; }
-    QWidget#SidebarActions QPushButton#SidebarOutcomeButton:pressed { background: #a94c34; }
+    QWidget#SidebarActions QPushButton#SidebarNewMovementButton:hover { background: #5a4fb0; }
+    QWidget#SidebarActions QPushButton#SidebarNewMovementButton:pressed { background: #3c3385; }
     """
 
 
 def load_sidebar_dark_styles() -> str:
     return """
-    QWidget#SidebarActions QPushButton#SidebarIncomeButton {
-        background: #1f4d36; color: #d1f0dc; font-weight: 800;
-        border: 1px solid #2a6448; border-radius: 14px; padding: 12px 14px;
-    }
-    QWidget#SidebarActions QPushButton#SidebarIncomeButton:hover { background: #255a40; }
-    QWidget#SidebarActions QPushButton#SidebarOutcomeButton {
-        background: #4d2a20; color: #f8d9cf; font-weight: 800;
-        border: 1px solid #6b3a2d; border-radius: 14px; padding: 12px 14px;
-    }
-    QWidget#SidebarActions QPushButton#SidebarOutcomeButton:hover { background: #5a3226; }
     QWidget#Sidebar {
         background: #111827;
         border-radius: 12px;
@@ -238,19 +210,17 @@ def load_sidebar_dark_styles() -> str:
         color: #e5e7eb;
     }
     QLabel#AvatarCircle {
-        width: 72px;
-        height: 72px;
-        border-radius: 36px;
+        border-radius: 20px;
         background: #111827;
         border: 2px solid #4b5563;
         color: #e5e7eb;
-        font-size: 26px;
+        font-size: 18px;
         font-weight: 800;
     }
     QPushButton#SidebarNavButton {
         background: #111827;
         color: #e5e7eb;
-        padding: 10px 16px;
+        padding: 6px 16px;
         border-radius: 0px;
         border-top: 2px solid transparent;
         border-bottom: 2px solid transparent;
@@ -271,7 +241,7 @@ def load_sidebar_dark_styles() -> str:
         border-bottom: 1px solid #1e3a5f;
         border-right: none;
         border-left: 4px solid #3b82f6;
-        padding: 10px 16px 10px 12px;
+        padding: 6px 16px 6px 12px;
         font-weight: 700;
     }
     QPushButton#SidebarNavButton[collapsibleExpanded="true"] {
@@ -281,7 +251,7 @@ def load_sidebar_dark_styles() -> str:
         border-bottom: none;
         border-right: none;
         border-left: 4px solid #3b82f6;
-        padding: 10px 16px 10px 12px;
+        padding: 6px 16px 6px 12px;
         font-weight: 700;
     }
     QPushButton#SidebarNavButton:disabled {
@@ -291,7 +261,7 @@ def load_sidebar_dark_styles() -> str:
         border-bottom: 1px solid #1e3a5f;
         border-right: none;
         border-left: 4px solid #3b82f6;
-        padding: 10px 16px 10px 12px;
+        padding: 6px 16px 6px 12px;
         font-weight: 700;
     }
     QPushButton#SidebarNavToggle {
@@ -330,8 +300,7 @@ def load_sidebar_dark_styles() -> str:
     QWidget#SidebarActions {
         background: #111827;
         border-radius: 12px;
-        min-height: 120px;
-        padding: 8px 8px 0px 8px;
+        padding: 0px;
     }
     QWidget#SidebarActions QPushButton {
         background: transparent;
@@ -373,7 +342,7 @@ def load_sidebar_dark_styles() -> str:
     QPushButton#SidebarNavButtonSavings {
         background: #111827;
         color: #e5e7eb;
-        padding: 10px 16px;
+        padding: 6px 16px;
         border-radius: 0px;
         border-top: 2px solid transparent;
         border-bottom: 2px solid transparent;
@@ -394,7 +363,7 @@ def load_sidebar_dark_styles() -> str:
         border-bottom: 1px solid #1e3a5f;
         border-right: none;
         border-left: 4px solid #3b82f6;
-        padding: 10px 16px 10px 12px;
+        padding: 6px 16px 6px 12px;
         font-weight: 700;
     }
     QPushButton#SidebarNavButtonSavings[collapsibleExpanded="true"] {
@@ -404,7 +373,7 @@ def load_sidebar_dark_styles() -> str:
         border-bottom: none;
         border-right: none;
         border-left: 4px solid #3b82f6;
-        padding: 10px 16px 10px 12px;
+        padding: 6px 16px 6px 12px;
         font-weight: 700;
     }
     QPushButton#SidebarNavButtonSavings:disabled {
@@ -414,7 +383,13 @@ def load_sidebar_dark_styles() -> str:
         border-bottom: 1px solid #1e3a5f;
         border-right: none;
         border-left: 4px solid #3b82f6;
-        padding: 10px 16px 10px 12px;
+        padding: 6px 16px 6px 12px;
         font-weight: 700;
     }
+    QLabel#SidebarGroupTitle { color: #7c8596; }
+    QWidget#SidebarActions QPushButton#SidebarNewMovementButton {
+        background: #3b3486; color: #e9e7ff; font-size: 15px; font-weight: 800;
+        border: 1px solid #554cab; border-radius: 14px; padding: 6px 14px; margin: 0px;
+    }
+    QWidget#SidebarActions QPushButton#SidebarNewMovementButton:hover { background: #473fa0; }
     """

@@ -32,9 +32,10 @@ from ..data.bank_movement_provider import JsonFileBankMovementProvider
 from ..models.accounts import BankAccount, BudgetAccount, MoneyAccount
 from ..data.action_history_provider import JsonFileActionHistoryProvider
 from ..models.accounts_service import AccountsService
+from ..models.bank_movement import BankMovement
 from ..models.bank_movement_service import BankMovementService, OverBudgetError
 from ..models.movement_classifier import SimilarityBasedClassifier
-from ..ui.bank_movement_dialog import BankMovementDialog
+from ..ui.bank_movement_dialog import BankMovementDialog, MovementKindOptions
 from ..ui.notifications_dialog import NotificationsDialog
 from ..styles.theme import load_default_stylesheet, load_dark_stylesheet
 from ..models.notifications_service import NotificationsService
@@ -47,6 +48,7 @@ class BasePage(QWidget):
     except QT_ERRORS:
         _sync_finished = None
     _GLOBAL_SYNCING: bool = False
+    _SYNC_ERROR: str = ""  # why the last manual sync failed; empty after a success
 
     def __init__(
         self,
@@ -102,6 +104,7 @@ class BasePage(QWidget):
         self._bell_btn: Optional[QToolButton] = None
         self._bell_badge: Optional[QLabel] = None
         self._sync_btn: Optional[QToolButton] = None
+        self._sync_label: Optional[QLabel] = None
         self._sync_in_progress: bool = False
         try:
             if (
@@ -184,8 +187,7 @@ class BasePage(QWidget):
 
         self._bank_actions = BankMovementActions(
             parent=sidebar_container,
-            on_add_income=self._on_add_income,
-            on_add_outcome=self._on_add_outcome,
+            on_add=self._on_add_movement,
         )
         sidebar_layout.addWidget(self._bank_actions, 0)
 
@@ -309,6 +311,13 @@ class BasePage(QWidget):
         except QT_ERRORS:
             pass
         header_layout.addWidget(sync_wrap)
+        self._sync_label = QLabel("", header_container)
+        self._sync_label.setObjectName("Subtitle")
+        header_layout.addWidget(self._sync_label)
+        self._sync_label_timer = QTimer(self)
+        self._sync_label_timer.setInterval(60_000)
+        self._sync_label_timer.timeout.connect(self._refresh_sync_label)
+        self._sync_label_timer.start()
 
         self._theme_btn = self._build_theme_toggle_button()
         header_layout.addWidget(self._theme_btn)
@@ -330,7 +339,22 @@ class BasePage(QWidget):
         except QT_ERRORS:
             pass
 
+    def on_route_deactivated(self) -> None:
+        """Another page is about to be shown, or the app is closing."""
+
+    def _refresh_sync_label(self) -> None:
+        """When the data was last synced (or that the last try failed), next to
+        the sync button. Empty while logged out."""
+        if self._sync_label is None:
+            return
+        from ..models.last_sync import last_sync_text
+
+        error = BasePage._SYNC_ERROR
+        self._sync_label.setText("הסנכרון נכשל" if error else last_sync_text())
+        self._sync_label.setToolTip(error)
+
     def _refresh_sync_button_state(self) -> None:
+        self._refresh_sync_label()
         btn = self._sync_btn
         if btn is None:
             return
@@ -374,7 +398,7 @@ class BasePage(QWidget):
             )
             btn.setEnabled(True)
             btn.setToolTip(
-                "סנכרן עכשיו" if ok else "התחבר ל-Firebase ובחר Workspace בהגדרות"
+                "סנכרן עכשיו" if ok else "כדי לסנכרן צריך להתחבר לחשבון בהגדרות"
             )
         except QT_ERRORS:
             try:
@@ -395,14 +419,14 @@ class BasePage(QWidget):
                     from ..qt import QMessageBox
                     msg = QMessageBox(self)
                     msg.setWindowTitle("סנכרון")
-                    msg.setText("כדי לסנכרן צריך להתחבר ל-Firebase ולבחור Workspace בהגדרות")
+                    msg.setText("כדי לסנכרן צריך להתחבר לחשבון: הגדרות ← שיתוף וסנכרון")
                     msg.setIcon(QMessageBox.Icon.Information)
                     msg.exec()
                 except QT_ERRORS:
                     try:
                         QToolTip.showText(
                             QCursor.pos(),
-                            "כדי לסנכרן צריך להתחבר ל-Firebase ולבחור Workspace בהגדרות",
+                            "כדי לסנכרן צריך להתחבר לחשבון: הגדרות ← שיתוף וסנכרון",
                         )
                     except QT_ERRORS:
                         pass
@@ -463,6 +487,7 @@ class BasePage(QWidget):
             _run()
 
     def _on_sync_finished(self, pulled: int, err: str) -> None:
+        BasePage._SYNC_ERROR = str(err or "")
         self._sync_in_progress = False
         try:
             BasePage._GLOBAL_SYNCING = False
@@ -728,13 +753,10 @@ class BasePage(QWidget):
                     self._clear_layout_recursive(sub_layout)
                     sub_layout.deleteLater()
 
-    def _on_add_income(self) -> None:
-        self._open_bank_movement_dialog(is_income=True)
+    def _on_add_movement(self) -> None:
+        self._open_bank_movement_dialog()
 
-    def _on_add_outcome(self) -> None:
-        self._open_bank_movement_dialog(is_income=False)
-
-    def _open_bank_movement_dialog(self, is_income: bool) -> None:
+    def _open_bank_movement_dialog(self) -> None:
         try:
             if self._accounts_service is not None:
                 self._accounts = list(self._accounts_service.load_accounts() or [])
@@ -751,6 +773,17 @@ class BasePage(QWidget):
         except QT_ERRORS:
             bank_accounts = []
 
+        dialog = BankMovementDialog(bank_accounts, self._movement_kind_options, parent=None)
+        result = dialog.exec()
+        if not result:
+            return
+        movement = dialog.get_movement()
+        if movement is None:
+            return
+        self._store_new_movement(movement)
+
+    def _movement_kind_options(self, is_income: bool) -> MovementKindOptions:
+        """What the new-movement window offers for an income or an expense."""
         categories: list[str] = []
         provider = self._bank_movement_provider
         try:
@@ -805,21 +838,10 @@ class BasePage(QWidget):
             except QT_ERRORS:
                 suggest = None
 
-        dialog = BankMovementDialog(
-            bank_accounts,
-            categories,
-            is_income,
-            parent=None,
-            on_category_added=on_category_added,
-            suggest_category=suggest,
-        )
-        result = dialog.exec()
-        if not result:
-            return
-        movement = dialog.get_movement()
-        if movement is None:
-            return
+        return MovementKindOptions(list(categories), on_category_added, suggest)
 
+    def _store_new_movement(self, movement: BankMovement) -> None:
+        is_income = float(movement.amount) > 0
         service = self._bank_movement_service
         if service is not None:
             try:
@@ -889,6 +911,23 @@ class BasePage(QWidget):
 
         self._save_and_refresh_accounts()
 
+    def _delete_movement(self, movement_id: str) -> None:
+        """Delete a movement, and store and show the balances without it."""
+        movement_id = str(movement_id or "").strip()
+        if not movement_id:
+            return
+        try:
+            self._accounts = self._bank_movement_service.delete_movement(
+                self._accounts, movement_id=movement_id, record_history=True
+            )
+        except QT_ERRORS:
+            return
+        try:
+            self._accounts_service.save_all(self._accounts)
+        except QT_ERRORS:
+            pass
+        self._load_and_refresh_accounts()
+
     def _load_and_refresh_accounts(self) -> None:
         if self._accounts_service is not None:
             try:
@@ -951,11 +990,7 @@ class BasePage(QWidget):
 
         if isinstance(self._content_col, QVBoxLayout):
             layout = self._content_col
-            while layout.count():
-                item = layout.takeAt(0)
-                widget = item.widget()
-                if widget is not None:
-                    widget.deleteLater()
+            self._clear_content_layout(layout)
             self._build_content(layout)
 
     def _build_theme_toggle_button(self) -> QToolButton:

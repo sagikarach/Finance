@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import replace
-from typing import Callable, List, Optional, Tuple, Dict
+from typing import Callable, List, Optional
 
 from ..models.accounts import parse_iso_date
 from ..models.accounts import MoneyAccount
@@ -10,18 +9,18 @@ from ..models.bank_movement_service import BankMovementService
 from ..qt import (
     QComboBox,
     QDialog,
-    QHBoxLayout,
     QHeaderView,
     QLabel,
-    QPushButton,
     QTableWidget,
     QTableWidgetItem,
     Qt,
     QVBoxLayout,
     QWidget,
 )
-from .dialog_utils import setup_standard_rtl_dialog, unwrap_rtl, make_table_danger_button, FullCellDelegate
-from ..widgets.category_combo import category_value, make_category_combo
+from .dialog_utils import FullCellDelegate, setup_standard_rtl_dialog
+from .movement_editor import MovementEditor
+from ..utils.formatting import format_currency, format_date
+from ..widgets.category_combo import make_category_combo
 from ..utils.safe import QT_ERRORS
 
 
@@ -44,6 +43,13 @@ class SibusExpensesDialog(QDialog):
         self._accounts_getter = accounts_getter
         self._accounts_setter = accounts_setter
         self._on_changed = on_changed
+        self._editor = MovementEditor(
+            self,
+            service=movement_service,
+            delete=self._on_delete,
+            reload=self.refresh,
+            on_changed=on_changed,
+        )
 
         layout: QVBoxLayout = setup_standard_rtl_dialog(
             self,
@@ -92,29 +98,16 @@ class SibusExpensesDialog(QDialog):
         except QT_ERRORS:
             pass
         self._table.setItemDelegateForColumn(5, FullCellDelegate(self._table))
+        self._editor.bind_table(self._table, description_col=4)
         layout.addWidget(self._table, 1)
 
-        buttons = QHBoxLayout()
-        buttons.setSpacing(12)
-
-        refresh_btn = QPushButton("רענן", self)
-        refresh_btn.clicked.connect(self.refresh)
-        buttons.addWidget(refresh_btn)
-
-        buttons.addStretch(1)
-
-        save_btn = QPushButton("שמור", self)
-        save_btn.setObjectName("PrimaryButton")
-        save_btn.clicked.connect(self._on_save)
-        buttons.addWidget(save_btn)
-
-        close_btn = QPushButton("סגור", self)
-        close_btn.clicked.connect(self.reject)
-        buttons.addWidget(close_btn)
-
-        layout.addLayout(buttons)
+        layout.addLayout(self._editor.footer())
 
         self.refresh()
+
+    def done(self, result: int) -> None:
+        self._editor.finish()
+        super().done(result)
 
     def refresh(self) -> None:
         try:
@@ -133,13 +126,18 @@ class SibusExpensesDialog(QDialog):
                     continue
             except QT_ERRORS:
                 continue
-            expenses.append(m)
+            if not self._editor.is_hidden(m):
+                expenses.append(m)
 
         try:
             expenses.sort(key=lambda m: parse_iso_date(str(m.date)), reverse=True)
         except QT_ERRORS:
             pass
 
+        with self._editor.loading():
+            self._populate(expenses)
+
+    def _populate(self, expenses: List[BankMovement]) -> None:
         self._table.setRowCount(len(expenses))
 
         type_options = [
@@ -154,8 +152,8 @@ class SibusExpensesDialog(QDialog):
             align = None
 
         for row, m in enumerate(expenses):
-            date_item = QTableWidgetItem(str(m.date))
-            amount_item = QTableWidgetItem(str(abs(float(m.amount))))
+            date_item = QTableWidgetItem(format_date(m.date))
+            amount_item = QTableWidgetItem(format_currency(abs(float(m.amount))))
             desc_item = QTableWidgetItem(m.description or "")
 
             # Store movement id for save/delete operations.
@@ -190,115 +188,20 @@ class SibusExpensesDialog(QDialog):
                     type_combo.setCurrentIndex(idx)
                     break
 
-            delete_btn = make_table_danger_button("מחק", self._table)
-            delete_btn.clicked.connect(
-                lambda _=None, mid=str(m.id): self._on_delete(mid)
-            )
-
             self._table.setItem(row, 0, date_item)
             self._table.setItem(row, 1, amount_item)
             self._table.setCellWidget(row, 2, cat_combo)
             self._table.setCellWidget(row, 3, type_combo)
             self._table.setItem(row, 4, desc_item)
-            self._table.setCellWidget(row, 5, delete_btn)
+            self._table.setCellWidget(
+                row, 5, self._editor.delete_button(m, self._table)
+            )
+            self._editor.bind_row(m, cat_combo, type_combo)
 
         try:
             self._table.resizeRowsToContents()
         except QT_ERRORS:
             pass
-
-    def _read_row(self, row: int) -> Tuple[str, MovementType, Optional[str]]:
-        category = ""
-        mtype: MovementType = MovementType.ONE_TIME
-        desc: Optional[str] = None
-        cat_widget = self._table.cellWidget(row, 2)
-        if isinstance(cat_widget, QComboBox):
-            category = category_value(cat_widget)
-
-        type_widget = self._table.cellWidget(row, 3)
-        if isinstance(type_widget, QComboBox):
-            type_str = type_widget.currentText()
-            try:
-                mtype = MovementType(type_str)
-            except QT_ERRORS:
-                if "חודש" in type_str:
-                    mtype = MovementType.MONTHLY
-                elif "שנת" in type_str:
-                    mtype = MovementType.YEARLY
-                else:
-                    mtype = MovementType.ONE_TIME
-
-        desc_item = self._table.item(row, 4)
-        desc_raw = ""
-        if desc_item is not None:
-            try:
-                desc_raw = unwrap_rtl(desc_item.text() or "")
-            except QT_ERRORS:
-                desc_raw = desc_item.text() or ""
-        desc = str(desc_raw or "").strip() or None
-        return category, mtype, desc
-
-    def _on_save(self) -> None:
-        try:
-            all_movements = list(self._movement_service.list_movements())
-        except QT_ERRORS:
-            all_movements = []
-
-        by_id: Dict[str, BankMovement] = {m.id: m for m in all_movements}
-        changed: List[BankMovement] = []
-
-        for row in range(self._table.rowCount()):
-            date_item = self._table.item(row, 0)
-            if date_item is None:
-                continue
-            try:
-                movement_id = date_item.data(Qt.ItemDataRole.UserRole)
-            except QT_ERRORS:
-                movement_id = None
-            if not isinstance(movement_id, str) or not movement_id:
-                continue
-
-            m = by_id.get(movement_id)
-            if m is None:
-                continue
-
-            category, mtype, desc = self._read_row(row)
-            new_m = replace(
-                m,
-                category=category or m.category,
-                type=mtype or m.type,
-                description=desc,
-            )
-            if (
-                new_m.category != m.category
-                or new_m.type != m.type
-                or new_m.description != m.description
-            ):
-                by_id[movement_id] = new_m
-                changed.append(new_m)
-
-        if not changed:
-            self.accept()
-            return
-
-        updated = list(by_id.values())
-        try:
-            self._movement_service.save_movements(updated, changed_movements=changed)
-        except QT_ERRORS as _e:
-            try:
-                from ..qt import QMessageBox
-                QMessageBox.warning(self, "שגיאה בשמירה", f"השמירה נכשלה: {_e}")
-            except QT_ERRORS:
-                pass
-            return
-
-        if self._on_changed is not None:
-            try:
-                self._on_changed()
-            except QT_ERRORS:
-                pass
-
-        self.accept()
 
     def _on_delete(self, movement_id: str) -> None:
         try:
@@ -321,5 +224,3 @@ class SibusExpensesDialog(QDialog):
                 self._on_changed()
             except QT_ERRORS:
                 pass
-
-        self.refresh()
