@@ -34,7 +34,7 @@ class _NewMovementScreenState extends State<NewMovementScreen> {
 
   DateTime _date = DateTime.now();
   bool _isIncome = false;
-  String _type = 'ONE_TIME';
+  String _type = MovementType.monthly;
   String _accountName = '';
   List<String> _activeAccounts = <String>[];
   String _category = '';
@@ -170,7 +170,7 @@ class _NewMovementScreenState extends State<NewMovementScreen> {
       if (s == null) {
         // An earlier suggestion no longer applies: back to the defaults.
         if (_categorySuggested && !_categoryUserSet) _category = _defaultCategory;
-        if (_typeSuggested && !_typeUserSet) _type = 'ONE_TIME';
+        if (_typeSuggested && !_typeUserSet) _type = MovementType.monthly;
         _categorySuggested = false;
         _typeSuggested = false;
         return;
